@@ -77,10 +77,7 @@ describe("eventRequestHandler", () => {
 
     test("returns 400 when siteId is missing", () => {
         const env = makeEnv();
-        const response = eventRequestHandler(
-            makeRequest({ en: "click" }),
-            env,
-        );
+        const response = eventRequestHandler(makeRequest({ en: "click" }), env);
         expect(response.status).toBe(400);
         expect(env.WEB_EVENTS_AE.writeDataPoint).not.toHaveBeenCalled();
     });
@@ -133,6 +130,12 @@ describe("normalizeEventData", () => {
                 JSON.stringify({ a: "x", b: 1, c: true, d: { e: 1 }, f: null }),
             ),
         ).toBe('{"a":"x","b":"1","c":"true"}');
+    });
+
+    test("sorts keys so equal properties encode identically", () => {
+        expect(normalizeEventData('{"platform":"mac","app":"x"}')).toBe(
+            '{"app":"x","platform":"mac"}',
+        );
     });
 
     test("returns undefined for non-objects, empty objects and oversized input", () => {

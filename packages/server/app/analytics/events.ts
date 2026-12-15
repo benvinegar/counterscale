@@ -34,7 +34,9 @@ export function validateEventName(name: string | undefined): string | null {
  * Accepts the raw `ed` query param and returns a normalized JSON string of
  * a flat object with string values, or undefined if absent/invalid.
  */
-export function normalizeEventData(raw: string | undefined): string | undefined {
+export function normalizeEventData(
+    raw: string | undefined,
+): string | undefined {
     if (!raw || raw.length > MAX_EVENT_DATA_LENGTH) return undefined;
 
     let parsed: unknown;
@@ -48,8 +50,13 @@ export function normalizeEventData(raw: string | undefined): string | undefined 
         return undefined;
     }
 
+    // Keys are sorted so the same properties always encode to the same
+    // string: the dashboard groups events by this exact string.
     const flat: Record<string, string> = {};
-    for (const [key, value] of Object.entries(parsed)) {
+    const entries = Object.entries(parsed).sort(([a], [b]) =>
+        a < b ? -1 : a > b ? 1 : 0,
+    );
+    for (const [key, value] of entries) {
         if (
             typeof value === "string" ||
             typeof value === "number" ||

@@ -63,7 +63,7 @@ describe("resources.stats loader", () => {
             visitors: 250,
             bounceRate: 0.5,
             hasSufficientBounceData: true,
-            clicks: 42,
+            events: 42,
         });
     });
 
@@ -103,7 +103,7 @@ describe("resources.stats loader", () => {
             visitors: 250,
             bounceRate: 0.5,
             hasSufficientBounceData: false,
-            clicks: 42,
+            events: 42,
         });
     });
 
@@ -143,7 +143,7 @@ describe("resources.stats loader", () => {
             visitors: 250,
             bounceRate: 0.5,
             hasSufficientBounceData: true,
-            clicks: 42,
+            events: 42,
         });
     });
 
@@ -183,7 +183,7 @@ describe("resources.stats loader", () => {
             visitors: 250,
             bounceRate: 0.5,
             hasSufficientBounceData: true,
-            clicks: undefined,
+            events: undefined,
         });
         consoleError.mockRestore();
     });

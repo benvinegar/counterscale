@@ -11,7 +11,7 @@ import {
 import "vitest-dom/extend-expect";
 
 import { createFetchResponse, getDefaultContext } from "./testutils";
-import { loader } from "../resources.events";
+import { loader, formatEventData } from "../resources.events";
 
 vi.mock("~/lib/auth", () => ({
     requireAuth: vi.fn(),
@@ -91,6 +91,71 @@ describe("Resources/Events route", () => {
                 ],
                 page: 2,
             });
+        });
+        test("with ?event= breaks one event down by its properties", async () => {
+            fetch.mockResolvedValueOnce(
+                createFetchResponse({
+                    data: [
+                        {
+                            eventData: '{"app":"dit","platform":"mac"}',
+                            count: "5",
+                        },
+                        { eventData: "", count: "2" },
+                    ],
+                }),
+            );
+
+            const response = await loader({
+                ...getDefaultContext(),
+                // @ts-expect-error we don't need to provide all the properties of the request object
+                request: {
+                    url: "http://localhost:3000/resources/events?site=example&event=download",
+                },
+            });
+
+            const query = fetch.mock.calls[0][1].body as string;
+            expect(query).toContain("FROM eventsDataset");
+            expect(query).toContain("blob2 = 'download'");
+            expect(query).toContain("GROUP BY eventData");
+            expect(await response).toEqual({
+                countsByProperty: [
+                    [
+                        [
+                            '{"app":"dit","platform":"mac"}',
+                            "app: dit · platform: mac",
+                        ],
+                        5,
+                    ],
+                    [["", "(no properties)"], 2],
+                ],
+                page: 1,
+            });
+        });
+
+        test("rejects an invalid ?event= name without querying", async () => {
+            const response = await loader({
+                ...getDefaultContext(),
+                // @ts-expect-error we don't need to provide all the properties of the request object
+                request: {
+                    url: "http://localhost:3000/resources/events?site=example&event=x'%20OR%20'1'='1",
+                },
+            });
+
+            expect(fetch).not.toHaveBeenCalled();
+            expect(await response).toEqual({ countsByProperty: [], page: 1 });
+        });
+    });
+
+    describe("formatEventData", () => {
+        test("formats properties as key: value pairs", () => {
+            expect(formatEventData('{"a":"1","b":"two"}')).toBe(
+                "a: 1 · b: two",
+            );
+        });
+
+        test("labels empty data and passes through unparseable data", () => {
+            expect(formatEventData("")).toBe("(no properties)");
+            expect(formatEventData("not json")).toBe("not json");
         });
     });
 

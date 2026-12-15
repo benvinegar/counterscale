@@ -544,7 +544,6 @@ export class AnalyticsEngineAPI {
             const responseData =
                 (await response.json()) as AnalyticsQueryResult<SelectionSet>;
 
-
             return responseData.data.reduce((acc, row) => {
                 // key is the comma joined string of siteId + all columns
                 const key = [
@@ -749,6 +748,56 @@ export class AnalyticsEngineAPI {
         return responseData.data
             .slice(limit * (page - 1), limit * page)
             .map((row) => [row.eventName, Number(row.count)]);
+    }
+
+    /**
+     * Returns [eventData, count] tuples for one event name, grouped by its
+     * property set (the JSON-encoded eventData blob; "" when it had none),
+     * ordered by count. Analytics Engine SQL has no JSON functions, so each
+     * distinct property combination is one row.
+     *
+     * eventName must already be validated (validateEventName): it is
+     * interpolated into the query.
+     */
+    async getCountByEventData(
+        siteId: string,
+        eventName: string,
+        interval: string,
+        tz?: string,
+        filters: SearchFilters = {},
+        page: number = 1,
+        limit: number = 10,
+    ): Promise<[eventData: string, count: number][]> {
+        const { startIntervalSql, endIntervalSql } = intervalToSql(
+            interval,
+            tz,
+        );
+
+        const query = `
+            SELECT ${EventColumnMappings.eventData} as eventData,
+                SUM(_sample_interval) as count
+            FROM eventsDataset
+            WHERE timestamp >= ${startIntervalSql} AND timestamp < ${endIntervalSql}
+                AND ${EventColumnMappings.siteId} = '${siteId}'
+                AND ${EventColumnMappings.eventName} = '${eventName}'
+                ${eventFiltersToSql(filters)}
+            GROUP BY eventData
+            ORDER BY count DESC
+            LIMIT ${limit * page}`;
+
+        const response = await this.query(query);
+        if (!response.ok) {
+            throw new Error(response.statusText);
+        }
+
+        const responseData = (await response.json()) as AnalyticsQueryResult<{
+            eventData: string;
+            count: number;
+        }>;
+
+        return responseData.data
+            .slice(limit * (page - 1), limit * page)
+            .map((row) => [row.eventData ?? "", Number(row.count)]);
     }
 
     /**

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
 import {
     Table,
@@ -29,7 +30,7 @@ export default function TableCard({
     labelFormatter,
 }: {
     countByProperty: CountByProperty;
-    columnHeaders: string[];
+    columnHeaders: ReactNode[];
     onClick?: (key: string) => void;
     labelFormatter?: (label: string) => string;
 }) {
@@ -46,9 +47,9 @@ export default function TableCard({
         <Table>
             <TableHeader>
                 <TableRow className={`${gridCols} hover:bg-transparent`}>
-                    {(columnHeaders || []).map((header: string, index) => (
+                    {(columnHeaders || []).map((header, index) => (
                         <TableHead
-                            key={header}
+                            key={index}
                             className={
                                 index === 0
                                     ? "text-left"

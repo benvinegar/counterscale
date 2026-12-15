@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import TableCard from "~/components/TableCard";
 
 import { Card } from "./ui/card";
@@ -9,7 +9,7 @@ interface PaginatedTableCardProps {
     siteId: string;
     interval: string;
     dataFetcher: any;
-    columnHeaders: string[];
+    columnHeaders: ReactNode[];
     filters?: SearchFilters;
     loaderUrl: string;
     onClick?: (key: string) => void;
