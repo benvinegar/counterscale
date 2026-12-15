@@ -1,4 +1,8 @@
-import { ColumnMappingToType, ColumnMappings } from "./schema";
+import {
+    ColumnMappingToType,
+    ColumnMappings,
+    EventColumnMappings,
+} from "./schema";
 
 import { SearchFilters } from "~/lib/types";
 
@@ -150,6 +154,27 @@ function filtersToSql(filters: SearchFilters) {
     supportedFilters.forEach((filter) => {
         if (Object.hasOwnProperty.call(filters, filter)) {
             filterStr += `AND ${ColumnMappings[filter]} = '${filters[filter]}'`;
+        }
+    });
+    return filterStr;
+}
+
+// Filters that can be applied to the events dataset. Events don't carry
+// referrer, UTM or browser version data, so those filters are ignored there.
+const EVENT_SUPPORTED_FILTERS = [
+    "path",
+    "country",
+    "browserName",
+    "deviceType",
+] as const satisfies ReadonlyArray<
+    keyof SearchFilters & keyof typeof EventColumnMappings
+>;
+
+function eventFiltersToSql(filters: SearchFilters) {
+    let filterStr = "";
+    EVENT_SUPPORTED_FILTERS.forEach((filter) => {
+        if (Object.hasOwnProperty.call(filters, filter)) {
+            filterStr += ` AND ${EventColumnMappings[filter]} = '${filters[filter]}'`;
         }
     });
     return filterStr;
@@ -519,7 +544,6 @@ export class AnalyticsEngineAPI {
             const responseData =
                 (await response.json()) as AnalyticsQueryResult<SelectionSet>;
 
-
             return responseData.data.reduce((acc, row) => {
                 // key is the comma joined string of siteId + all columns
                 const key = [
@@ -680,6 +704,134 @@ export class AnalyticsEngineAPI {
             // sort by visitors
             return result.sort((a, b) => b[1] - a[1]);
         });
+    }
+
+    /**
+     * Returns [eventName, count] tuples from the custom events dataset
+     * (eventsDataset), ordered by count.
+     */
+    async getCountByEvent(
+        siteId: string,
+        interval: string,
+        tz?: string,
+        filters: SearchFilters = {},
+        page: number = 1,
+        limit: number = 10,
+    ): Promise<[eventName: string, count: number][]> {
+        const { startIntervalSql, endIntervalSql } = intervalToSql(
+            interval,
+            tz,
+        );
+
+        const query = `
+            SELECT ${EventColumnMappings.eventName} as eventName,
+                SUM(_sample_interval) as count
+            FROM eventsDataset
+            WHERE timestamp >= ${startIntervalSql} AND timestamp < ${endIntervalSql}
+                AND ${EventColumnMappings.siteId} = '${siteId}'
+                ${eventFiltersToSql(filters)}
+            GROUP BY eventName
+            ORDER BY count DESC
+            LIMIT ${limit * page}`;
+
+        const response = await this.query(query);
+        if (!response.ok) {
+            throw new Error(response.statusText);
+        }
+
+        const responseData = (await response.json()) as AnalyticsQueryResult<{
+            eventName: string;
+            count: number;
+        }>;
+
+        // CF AE doesn't support OFFSET, so select up to LIMIT and slice the page
+        return responseData.data
+            .slice(limit * (page - 1), limit * page)
+            .map((row) => [row.eventName, Number(row.count)]);
+    }
+
+    /**
+     * Returns [eventData, count] tuples for one event name, grouped by its
+     * property set (the JSON-encoded eventData blob; "" when it had none),
+     * ordered by count. Analytics Engine SQL has no JSON functions, so each
+     * distinct property combination is one row.
+     *
+     * eventName must already be validated (validateEventName): it is
+     * interpolated into the query.
+     */
+    async getCountByEventData(
+        siteId: string,
+        eventName: string,
+        interval: string,
+        tz?: string,
+        filters: SearchFilters = {},
+        page: number = 1,
+        limit: number = 10,
+    ): Promise<[eventData: string, count: number][]> {
+        const { startIntervalSql, endIntervalSql } = intervalToSql(
+            interval,
+            tz,
+        );
+
+        const query = `
+            SELECT ${EventColumnMappings.eventData} as eventData,
+                SUM(_sample_interval) as count
+            FROM eventsDataset
+            WHERE timestamp >= ${startIntervalSql} AND timestamp < ${endIntervalSql}
+                AND ${EventColumnMappings.siteId} = '${siteId}'
+                AND ${EventColumnMappings.eventName} = '${eventName}'
+                ${eventFiltersToSql(filters)}
+            GROUP BY eventData
+            ORDER BY count DESC
+            LIMIT ${limit * page}`;
+
+        const response = await this.query(query);
+        if (!response.ok) {
+            throw new Error(response.statusText);
+        }
+
+        const responseData = (await response.json()) as AnalyticsQueryResult<{
+            eventData: string;
+            count: number;
+        }>;
+
+        return responseData.data
+            .slice(limit * (page - 1), limit * page)
+            .map((row) => [row.eventData ?? "", Number(row.count)]);
+    }
+
+    /**
+     * Total number of custom events (e.g. tagged clicks) for a site, from
+     * the events dataset.
+     */
+    async getEventCount(
+        siteId: string,
+        interval: string,
+        tz?: string,
+        filters: SearchFilters = {},
+    ): Promise<number> {
+        const { startIntervalSql, endIntervalSql } = intervalToSql(
+            interval,
+            tz,
+        );
+
+        const query = `
+            SELECT SUM(_sample_interval) as count
+            FROM eventsDataset
+            WHERE timestamp >= ${startIntervalSql} AND timestamp < ${endIntervalSql}
+                AND ${EventColumnMappings.siteId} = '${siteId}'
+                ${eventFiltersToSql(filters)}`;
+
+        const response = await this.query(query);
+        if (!response.ok) {
+            throw new Error(response.statusText);
+        }
+
+        const responseData = (await response.json()) as AnalyticsQueryResult<{
+            count: number;
+        }>;
+
+        return Number(responseData.data[0]?.count ?? 0);
     }
 
     async getCountByCountry(

@@ -10,8 +10,9 @@ declare namespace Cloudflare {
 		CF_AUTH_ENABLED: string;
 		CF_TRACKER_SCRIPT_NAME: string;
 		CF_STORAGE_ENABLED: string;
-		DAILY_ROLLUPS: R2Bucket;
+		DAILY_ROLLUPS?: R2Bucket; // optional: free tier incurs costs if > 10GB
 		WEB_COUNTER_AE: AnalyticsEngineDataset;
+		WEB_EVENTS_AE: AnalyticsEngineDataset;
 		ASSETS: Fetcher;
 	}
 }

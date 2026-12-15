@@ -41,6 +41,10 @@ function init() {
     const siteId = script?.getAttribute("data-site-id") || getLegacySiteId();
     const reportOnLocalhost = (script?.hasAttribute("data-report-localhost") && script?.getAttribute("data-report-localhost") !== "false") || false;
 
+    // click tracking is on by default for the script tag; it only reports
+    // elements tagged with data-counterscale-event, so opt out is rarely needed
+    const autoTrackClicks = script?.getAttribute("data-track-clicks") !== "false";
+
     const reporterUrl = getReporterUrl(script);
 
     if (!siteId || !reporterUrl) {
@@ -52,7 +56,13 @@ function init() {
         reportOnLocalhost,
         reporterUrl,
         autoTrackPageviews: true,
+        autoTrackClicks,
     });
+
+    // expose manual event tracking to script-tag users:
+    //   window.counterscale.trackEvent("signup", { plan: "pro" })
+    window.counterscale = window.counterscale || {};
+    window.counterscale.trackEvent = Counterscale.trackEvent;
 }
 
 (function () {

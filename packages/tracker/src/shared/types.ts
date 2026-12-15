@@ -15,6 +15,8 @@ export type UtmParams = {
     uco?: string; // utm_content
 };
 
+export type EventProps = Record<string, string | number | boolean>;
+
 export type HostnameAndPath = {
     hostname: string;
     path: string;

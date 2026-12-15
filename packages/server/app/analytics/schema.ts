@@ -43,3 +43,21 @@ export const ColumnMappings = {
     // this record is the bounce value
     bounce: "double3",
 } as const;
+
+/**
+ * Column mappings for the custom events dataset (eventsDataset).
+ * Written by app/analytics/events.ts.
+ */
+export const EventColumnMappings = {
+    siteId: "blob1",
+    eventName: "blob2",
+    host: "blob3",
+    path: "blob4",
+    eventData: "blob5",
+    country: "blob6",
+    browserName: "blob7",
+    deviceType: "blob8",
+
+    // always 1; SUM(_sample_interval) is the event count
+    count: "double1",
+} as const;

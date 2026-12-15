@@ -27,6 +27,7 @@ import {
 
 import { ReferrerCard } from "./resources.referrer";
 import { PathsCard } from "./resources.paths";
+import { EventsCard } from "./resources.events";
 import { BrowserCard } from "./resources.browser";
 import { BrowserVersionCard } from "./resources.browserversion";
 import { CountryCard } from "./resources.country";
@@ -347,6 +348,14 @@ export default function Dashboard() {
                         interval={data.interval}
                         filters={data.filters}
                         onFilterChange={handleFilterChange}
+                        timezone={userTimezone}
+                    />
+                </div>
+                <div className="grid md:grid-cols-2 gap-4 mb-4">
+                    <EventsCard
+                        siteId={data.siteId}
+                        interval={data.interval}
+                        filters={data.filters}
                         timezone={userTimezone}
                     />
                 </div>
