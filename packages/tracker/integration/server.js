@@ -31,6 +31,10 @@ http.createServer(function (req, res) {
         // no-op writes to /collect
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end("{}");
+    } else if (requestUrl.pathname === "/event") {
+        // no-op writes to /event (GET via XHR, POST via sendBeacon)
+        res.writeHead(204, { "Access-Control-Allow-Origin": "*" });
+        res.end();
     } else if (requestUrl.pathname.indexOf("..") !== -1) {
         res.writeHead(404, { "Content-Type": "text/html" });
         res.end("Not found");

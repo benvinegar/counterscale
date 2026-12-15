@@ -20,6 +20,14 @@ export async function loader({ context, request }: LoaderFunctionArgs) {
 
     // intentionally parallelize queries by deferring await
     const earliestEvents = analyticsEngine.getEarliestEvents(site);
+    // Click/event total comes from a separate dataset. Don't let a failure
+    // there (e.g. no events recorded yet) break the rest of the stats card.
+    const eventsPromise = analyticsEngine
+        .getEventCount(site, interval, tz, filters)
+        .catch((error: unknown) => {
+            console.error("Failed to load event count:", error);
+            return undefined;
+        });
     const counts = await analyticsEngine.getCounts(site, interval, tz, filters);
 
     const { earliestEvent, earliestBounce } = await earliestEvents;
@@ -51,6 +59,7 @@ export async function loader({ context, request }: LoaderFunctionArgs) {
         visitors: counts.visitors,
         bounceRate: bounceRate,
         hasSufficientBounceData,
+        events: await eventsPromise,
     };
 }
 
@@ -67,7 +76,7 @@ export const StatsCard = ({
 }) => {
     const dataFetcher = useFetcher<typeof loader>();
 
-    const { views, visitors, bounceRate, hasSufficientBounceData } =
+    const { views, visitors, bounceRate, hasSufficientBounceData, events } =
         dataFetcher.data || {};
     const countFormatter = Intl.NumberFormat("en", { notation: "compact" });
 
@@ -90,7 +99,7 @@ export const StatsCard = ({
     return (
         <Card>
             <div className="p-4 pl-6">
-                <div className="grid grid-cols-3 gap-10 items-end">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-10 items-end">
                     <div>
                         <div className="text-md sm:text-lg">Visitors</div>
                         <div className="text-4xl">
@@ -117,6 +126,12 @@ export const StatsCard = ({
                                     ? `${Math.round(bounceRate * 100)}%`
                                     : "-"
                                 : "n/a"}
+                        </div>
+                    </div>
+                    <div>
+                        <div className="text-md sm:text-lg">Events</div>
+                        <div className="text-4xl">
+                            {events ? countFormatter.format(events) : "-"}
                         </div>
                     </div>
                 </div>

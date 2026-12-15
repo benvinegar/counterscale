@@ -8,7 +8,8 @@
 
 Counterscale is a simple web analytics tracker and dashboard that you self-host on Cloudflare.
 
-It's designed to be easy to deploy and maintain, and should cost you near-zero to operate – even at high levels of traffic (Cloudflare's [free tier](https://developers.cloudflare.com/workers/platform/pricing/#workers) could hypothetically support up to 100k hits/day).
+It's designed to be easy to deploy and maintain, and should cost you near-zero to operate – even at high levels of traffic
+(Cloudflare's [free tier](https://developers.cloudflare.com/workers/platform/pricing/#workers) could hypothetically support up to 100k hits/day).
 
 _Counterscale is sponsored by [Modem, your dev-team's auto-triage PM](https://modem.dev)._
 
@@ -18,7 +19,9 @@ Counterscale is free, open source software made available under the MIT license.
 
 ## Limitations
 
-Counterscale is powered primarily by Cloudflare Workers and [Workers Analytics Engine](https://developers.cloudflare.com/analytics/analytics-engine/). As of February 2025, Workers Analytics Engine has _maximum 90 days retention_, which means Counterscale can only show the last 90 days of recorded data. We do, however, provide long term storage of your data in an R2 bucket using Apache Arrow files. This long term storage is enabled by default and can be disabled using the CLI.
+Counterscale is powered primarily by Cloudflare Workers and [Workers Analytics Engine](https://developers.cloudflare.com/analytics/analytics-engine/). As of February 2025, Workers Analytics Engine has
+_maximum 90 days retention_, which means Counterscale can only show the last 90 days of recorded data. We do, however, provide long term storage of your data in an R2 bucket using Apache Arrow files.
+This long term storage is enabled by default and can be disabled using the CLI.
 
 ## Installation
 
@@ -33,10 +36,14 @@ Counterscale is powered primarily by Cloudflare Workers and [Workers Analytics E
 If you don't have one already, [create a Cloudflare account here](https://dash.cloudflare.com/sign-up) and verify your email address.
 
 1. Go to your Cloudflare dashboard and, if you do not already have one, set up a [Cloudflare Workers subdomain](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)
-1. Enable [Cloudflare Analytics Engine](https://developers.cloudflare.com/analytics/analytics-engine/) beta for your account. To enable, navigate to Storage & Databases > Analytics Engine and click the "Enable" button ([screenshot](./docs/enable-analytics-engine.png)). You can ignore and exit out of the "Create Dataset" menu that will pop up next.
-    - Note: If this is your first time using Workers, you have to create a Worker before you can enable the Analytics Engine. Navigate to Workers & Pages > Overview, click the "Create Worker" button ([screenshot](./docs/create-worker.png)) to create a "Hello World" worker (it doesn't matter what you name this Worker as you can delete it later).
-1. Create a [Cloudflare API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/). This token needs `Account.Account Analytics` permissions at a minimum ([screenshot](./docs/api-token.png)).
-    - _WARNING: Keep this window open or copy your API token somewhere safe (e.g. a password manager), because if you close this window you will not be able to access this API token again and have to start over._
+1. Enable [Cloudflare Analytics Engine](https://developers.cloudflare.com/analytics/analytics-engine/) beta for your account. To enable, navigate to Storage & Databases > Analytics Engine and click
+   the "Enable" button ([screenshot](./docs/enable-analytics-engine.png)). You can ignore and exit out of the "Create Dataset" menu that will pop up next.
+   - Note: If this is your first time using Workers, you have to create a Worker before you can enable the Analytics Engine. Navigate to Workers & Pages > Overview, click the "Create Worker" button
+     ([screenshot](./docs/create-worker.png)) to create a "Hello World" worker (it doesn't matter what you name this Worker as you can delete it later).
+1. Create a [Cloudflare API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/). This token needs `Account.Account Analytics` permissions at a minimum
+   ([screenshot](./docs/api-token.png)).
+   - _WARNING: Keep this window open or copy your API token somewhere safe (e.g. a password manager), because if you close this window you will not be able to access this API token again and have to
+     start over._
 
 ### Deploy Counterscale
 
@@ -104,13 +111,56 @@ Counterscale.init({
 ```
 
 **Available Methods**
-| Method | Parameters | Return Type | Description |
-|--------|------------|-------------|-------------|
-| `init(opts)` | `ClientOpts` | `void` | Initializes the Counterscale client with site configuration. Creates a global client instance if one doesn't exist. |
-| `isInitialized()` | None | `boolean` | Checks if the Counterscale client has been initialized. Returns true if client exists, false otherwise. |
-| `getInitializedClient()` | None | `Client \| undefined` | Returns the initialized client instance or undefined if not initialized. |
-| `trackPageview(opts?)` | `TrackPageviewOpts?` | `void` | Tracks a pageview event. Requires client to be initialized first. Automatically detects URL and referrer if not provided. |
-| `cleanup()` | None | `void` | Cleans up the client instance and removes event listeners. Sets global client to undefined. |
+
+| Method                            | Parameters                             | Return Type           | Description                                                                                                                              |
+|-----------------------------------|----------------------------------------|-----------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| `init(opts)`                      | `ClientOpts`                           | `void`                | Initializes the Counterscale client with site configuration. Creates a global client instance if one doesn't exist.                      |
+| `isInitialized()`                 | None                                   | `boolean`             | Checks if the Counterscale client has been initialized. Returns true if client exists, false otherwise.                                  |
+| `getInitializedClient()`          | None                                   | `Client \| undefined` | Returns the initialized client instance or undefined if not initialized.                                                                 |
+| `trackPageview(opts?)`            | `TrackPageviewOpts?`                   | `void`                | Tracks a pageview event. Requires client to be initialized first. Automatically detects URL and referrer if not provided.                |
+| `trackEvent(name, props?, opts?)` | `string, EventProps?, TrackEventOpts?` | `void`                | Tracks a custom event (e.g. a click). `props` is a flat object of string/number/boolean values. Requires client to be initialized first. |
+| `cleanup()`                       | None                                   | `void`                | Cleans up the client instance and removes event listeners. Sets global client to undefined.                                              |
+
+#### Click and Custom Event Tracking
+
+Counterscale can record clicks on elements you tag with `data-counterscale-event`. Untagged clicks are never recorded. Extra `data-counterscale-event-<key>` attributes are sent as event properties:
+
+```html
+<a href="/signup" data-counterscale-event="signup_click" data-counterscale-event-plan="pro">
+    Sign up
+</a>
+```
+
+To track something other than clicks, list the triggers in `data-counterscale-event-on` (space or comma separated; default `click`). Every trigger except `click` is sent with the trigger appended to the name:
+
+```html
+<input name="email" data-counterscale-event="email_field" data-counterscale-event-on="focus blur">
+```
+
+| Trigger | Event name          | Notes                                                                                                                                 |
+|---------|---------------------|---------------------------------------------------------------------------------------------------------------------------------------|
+| `click` | `email_field`       | Sent on every click.                                                                                                                  |
+| `focus` | `email_field:focus` | Sent once per element per page.                                                                                                       |
+| `blur`  | `email_field:blur`  | Sent once per element per page. Adds a `filled: true/false` property when the field is a form field. The field's value is never sent. |
+| `submit` | `signup:submit`    | Sent on every form submission. Tag the `<form>` (or an element around it).                                                            |
+| `reset`  | `signup:reset`     | Sent on every form reset. Tag the `<form>` (or an element around it).                                                                 |
+
+```html
+<form data-counterscale-event="signup" data-counterscale-event-on="submit reset">...</form>
+```
+
+`submit` fires only once the browser's built-in validation passes, and it is still recorded when the page's own handler calls `preventDefault()` (e.g. forms submitted with JavaScript).
+
+Focus and blur also work on a tagged wrapper (e.g. a `<fieldset>`): they fire when any field inside it gains or loses focus. Keep names short enough that `<name>:focus`, `<name>:submit` etc. stay within
+the 64-character limit.
+
+- **Script loader:** click tracking is on by default. Add `data-track-clicks="false"` to the script tag to turn it off. Call `window.counterscale.trackEvent("name", { key: "value" })` to send events
+  from code.
+- **Package/module:** pass `autoTrackClicks: true` to `init()` to enable tagged-element tracking (clicks, plus focus/blur/submit/reset via `data-counterscale-event-on`), and call
+  `Counterscale.trackEvent("name", { key: "value" })` to send events from code.
+
+Event names may contain letters, digits, spaces and `_ . : -`, up to 64 characters. Events are sent to the `/event` endpoint (using `navigator.sendBeacon`, so clicks that navigate away are still
+recorded). They are stored in a separate Analytics Engine dataset (`eventsDataset`) so they never count as pageviews.
 
 #### 3. Server-Side Module
 
@@ -143,13 +193,14 @@ await Counterscale.trackPageview({
 ```
 
 **Server Module Methods**
-| Method | Parameters | Return Type | Description |
-|--------|------------|-------------|-------------|
-| `init(opts)` | `ServerClientOpts` | `void` | Initializes the server-side tracker. |
-| `isInitialized()` | None | `boolean` | Checks if the tracker has been initialized. |
-| `getInitializedClient()` | None | `ServerClient \| undefined` | Returns the initialized server client instance. |
-| `trackPageview(opts)` | `TrackPageviewOpts` | `Promise<void>` | Tracks a pageview event. Requires explicit URL and hostname parameters. |
-| `cleanup()` | None | `void` | Cleans up the server client instance. |
+
+| Method                   | Parameters          | Return Type                 | Description                                                             |
+|--------------------------|---------------------|-----------------------------|-------------------------------------------------------------------------|
+| `init(opts)`             | `ServerClientOpts`  | `void`                      | Initializes the server-side tracker.                                    |
+| `isInitialized()`        | None                | `boolean`                   | Checks if the tracker has been initialized.                             |
+| `getInitializedClient()` | None                | `ServerClient \| undefined` | Returns the initialized server client instance.                         |
+| `trackPageview(opts)`    | `TrackPageviewOpts` | `Promise<void>`             | Tracks a pageview event. Requires explicit URL and hostname parameters. |
+| `cleanup()`              | None                | `void`                      | Cleans up the server client instance.                                   |
 
 The server module is designed for backend applications and differs from the client-side version:
 
@@ -171,12 +222,13 @@ npx @counterscale/cli@latest install
 
 You won't have to enter a new API key, and your data will carry forrward.
 
-
-Counterscale uses [semantic versioning](https://semver.org/). If upgrading to a major version (e.g. 2.x, 3.x, 4.x), there may be extra steps. Please consult the [release notes](https://github.com/benvinegar/counterscale/releases).
+Counterscale uses [semantic versioning](https://semver.org/). If upgrading to a major version (e.g. 2.x, 3.x, 4.x), there may be extra steps. Please consult
+the [release notes](https://github.com/benvinegar/counterscale/releases).
 
 ## Troubleshooting
 
-If the website is not immediately available (e.g. "Secure Connection Failed"), it could be because Cloudflare has not yet activated your subdomain (yoursubdomain.workers.dev). This process can take a minute; you can check in on the progress by visiting the newly created worker in your Cloudflare dashboard (Workers & Pages → counterscale).
+If the website is not immediately available (e.g. "Secure Connection Failed"), it could be because Cloudflare has not yet activated your subdomain (yoursubdomain.workers.dev). This process can take a
+minute; you can check in on the progress by visiting the newly created worker in your Cloudflare dashboard (Workers & Pages → counterscale).
 
 ## Advanced
 
@@ -298,4 +350,6 @@ Right now there is no local "test" database. This means in local development:
 
 ### Sampling
 
-Cloudflare Analytics Engine uses sampling to make high volume data ingestion/querying affordable at scale (this is similar to most other analytics tools, see [Google Analytics on Sampling](https://support.google.com/analytics/answer/2637192?hl=en#zippy=%2Cin-this-article)). You can find out more how [sampling works with CF AE here](https://developers.cloudflare.com/analytics/analytics-engine/sampling/).
+Cloudflare Analytics Engine uses sampling to make high volume data ingestion/querying affordable at scale (this is similar to most other analytics tools,
+see [Google Analytics on Sampling](https://support.google.com/analytics/answer/2637192?hl=en#zippy=%2Cin-this-article)). You can find out more
+how [sampling works with CF AE here](https://developers.cloudflare.com/analytics/analytics-engine/sampling/).

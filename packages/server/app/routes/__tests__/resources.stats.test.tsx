@@ -7,7 +7,9 @@ vi.mock("~/lib/auth", () => ({
 
 describe("resources.stats loader", () => {
     let mockGetCounts: any;
+    let mockGetEventCount: any;
     beforeEach(() => {
+        mockGetEventCount = vi.fn().mockResolvedValue(42);
         mockGetCounts = vi.fn().mockResolvedValue({
             views: 1000,
             visitors: 250,
@@ -32,6 +34,7 @@ describe("resources.stats loader", () => {
             analyticsEngine: {
                 getCounts: mockGetCounts,
                 getEarliestEvents: mockGetEarliestEvents,
+                getEventCount: mockGetEventCount,
             },
             cloudflare: {
                 env: {
@@ -60,6 +63,7 @@ describe("resources.stats loader", () => {
             visitors: 250,
             bounceRate: 0.5,
             hasSufficientBounceData: true,
+            clicks: 42,
         });
     });
 
@@ -76,6 +80,7 @@ describe("resources.stats loader", () => {
             analyticsEngine: {
                 getCounts: mockGetCounts,
                 getEarliestEvents: mockGetEarliestEvents,
+                getEventCount: mockGetEventCount,
             },
             cloudflare: {
                 env: {
@@ -98,6 +103,7 @@ describe("resources.stats loader", () => {
             visitors: 250,
             bounceRate: 0.5,
             hasSufficientBounceData: false,
+            clicks: 42,
         });
     });
 
@@ -114,6 +120,7 @@ describe("resources.stats loader", () => {
             analyticsEngine: {
                 getCounts: mockGetCounts,
                 getEarliestEvents: mockGetEarliestEvents,
+                getEventCount: mockGetEventCount,
             },
             cloudflare: {
                 env: {
@@ -136,6 +143,48 @@ describe("resources.stats loader", () => {
             visitors: 250,
             bounceRate: 0.5,
             hasSufficientBounceData: true,
+            clicks: 42,
         });
+    });
+
+    test("still returns stats when the event count query fails", async () => {
+        vi.setSystemTime(new Date("2023-01-01T06:00:00").getTime());
+        const consoleError = vi
+            .spyOn(console, "error")
+            .mockImplementation(() => {});
+
+        const context = {
+            analyticsEngine: {
+                getCounts: mockGetCounts,
+                getEarliestEvents: vi.fn().mockResolvedValue({
+                    earliestEvent: new Date("2023-01-01T00:00:00Z"),
+                    earliestBounce: new Date("2023-01-01T00:00:00Z"),
+                }),
+                getEventCount: vi
+                    .fn()
+                    .mockRejectedValue(new Error("unknown table")),
+            },
+            cloudflare: {
+                env: {
+                    CF_PASSWORD_HASH: "$2b$12$test.hash.value",
+                    CF_JWT_SECRET: "test-secret",
+                },
+            },
+        };
+
+        const request = new Request(
+            "https://example.com/resources/stats?site=test-site&interval=24h&timezone=UTC",
+        );
+
+        const data = await loader({ context, request } as any);
+
+        expect(data).toEqual({
+            views: 1000,
+            visitors: 250,
+            bounceRate: 0.5,
+            hasSufficientBounceData: true,
+            clicks: undefined,
+        });
+        consoleError.mockRestore();
     });
 });

@@ -326,6 +326,12 @@ describe("Dashboard route", () => {
                             return { countsByProperty: [] };
                         },
                     },
+                    {
+                        path: "/resources/events",
+                        loader: () => {
+                            return { countsByProperty: [] };
+                        },
+                    },
                 ],
             },
         ]);
@@ -338,6 +344,7 @@ describe("Dashboard route", () => {
         expect(screen.getByText("Browser")).toBeInTheDocument();
         expect(screen.getByText("Country")).toBeInTheDocument();
         expect(screen.getByText("Device")).toBeInTheDocument();
+        expect(screen.getByText("Event")).toBeInTheDocument();
         expect(screen.getByText("UTM Source")).toBeInTheDocument();
         expect(screen.getByText("UTM Medium")).toBeInTheDocument();
         expect(screen.getByText("UTM Campaign")).toBeInTheDocument();
@@ -486,6 +493,12 @@ describe("Dashboard route", () => {
                     },
                     {
                         path: "/resources/utm-content",
+                        loader: () => {
+                            return { countsByProperty: [] };
+                        },
+                    },
+                    {
+                        path: "/resources/events",
                         loader: () => {
                             return { countsByProperty: [] };
                         },

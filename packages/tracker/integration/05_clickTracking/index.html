@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+    <head>
+        <title>05 Click Tracking</title>
+    </head>
+    <body>
+        <a
+            id="cta"
+            href="#"
+            data-counterscale-event="signup_click"
+            data-counterscale-event-plan="pro"
+            ><span id="cta-label">Sign up</span></a
+        >
+        <button id="untagged">Not tracked</button>
+        <button id="manual">Manual</button>
+        <input
+            id="email"
+            data-counterscale-event="email_field"
+            data-counterscale-event-on="focus blur"
+            data-counterscale-event-form="signup"
+        />
+        <input id="other" />
+        <form
+            id="newsletter"
+            data-counterscale-event="newsletter"
+            data-counterscale-event-on="submit reset"
+        >
+            <input id="newsletter-email" name="email" />
+            <button id="newsletter-submit" type="submit">Subscribe</button>
+            <button id="newsletter-reset" type="reset">Clear</button>
+        </form>
+        <script>
+            document.getElementById("newsletter").addEventListener("submit", function (e) {
+                e.preventDefault(); // stay on the page
+            });
+            document.getElementById("manual").addEventListener("click", function () {
+                window.counterscale.trackEvent("manual_event", { source: "api" });
+            });
+        </script>
+        <script
+            id="counterscale-script"
+            data-site-id="your-unique-site-id"
+            data-report-localhost
+            src="http://localhost:3004/tracker.js"
+        ></script>
+    </body>
+</html>

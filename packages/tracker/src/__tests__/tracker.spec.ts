@@ -2,16 +2,20 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
     init: vi.fn(),
+    trackEvent: vi.fn(),
 }));
 
 vi.mock("../index", () => ({
     init: mocks.init,
+    trackEvent: mocks.trackEvent,
 }));
 
 describe("tracker loader", () => {
     afterEach(() => {
         document.body.innerHTML = "";
         mocks.init.mockReset();
+        // @ts-expect-error reset the global between tests
+        delete window.counterscale;
         vi.resetModules();
     });
 
@@ -50,7 +54,26 @@ describe("tracker loader", () => {
                 reportOnLocalhost: false,
                 reporterUrl,
                 autoTrackPageviews: true,
+                autoTrackClicks: true,
             });
         },
     );
+
+    test("disables click tracking with data-track-clicks=false", async () => {
+        document.body.innerHTML = `<script id="counterscale-script" data-site-id="test-site" data-track-clicks="false" src="https://example.com/tracker.js"></script>`;
+
+        await import("../tracker");
+
+        expect(mocks.init).toHaveBeenCalledWith(
+            expect.objectContaining({ autoTrackClicks: false }),
+        );
+    });
+
+    test("exposes trackEvent on window.counterscale", async () => {
+        document.body.innerHTML = `<script id="counterscale-script" data-site-id="test-site" src="https://example.com/tracker.js"></script>`;
+
+        await import("../tracker");
+
+        expect(window.counterscale.trackEvent).toBe(mocks.trackEvent);
+    });
 });

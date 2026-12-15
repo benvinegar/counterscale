@@ -23,6 +23,9 @@ export default {
         ctx: ExecutionContext,
     ) {
         if (env.CF_STORAGE_ENABLED === "false") return
+        // This fork doesn't bind an R2 bucket by default (R2 needs a paid
+        // subscription). Skip the nightly rollup unless one is configured.
+        if (!env.DAILY_ROLLUPS) return
         try {
             ctx.waitUntil(
                 extractAsArrow(
